@@ -1,0 +1,34 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "aghisadmin",
+      "email": "aghisadmin@gmail.com",
+      "password": "aghisadmin",
+      "kelas": "admin",
+      "jurusan": "admin",
+      "nipd": "admin",
+      "role": "admin"
+    },
+    {
+      "id": 2,
+      "username": "siswa1",
+      "email": "siswa1@gmail.com",
+      "password": "siswa123",
+      "kelas": "12 IPA 1",
+      "jurusan": "IPA",
+      "nipd": "2023001",
+      "role": "siswa"
+    },
+    {
+      "id": 3,
+      "username": "guru1",
+      "email": "guru1@gmail.com",
+      "password": "guru123",
+      "kelas": "Guru Matematika",
+      "jurusan": "Matematika",
+      "nipd": "G001",
+      "role": "guru"
+    }
+  ]
+}
