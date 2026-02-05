@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useRouter } from 'expo-router';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  Image,
-  Alert,
-  RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface BorrowedBook {
   id: string;
@@ -26,42 +27,87 @@ interface BorrowedBook {
   daysRemaining: number;
   duration: string;
   notes?: string;
-  status: 'active' | 'overdue';
+  status: 'menunggu konfirmasi' | 'sudah dikonfirmasi' | 'dipinjam' | 'dikembalikan' | 'overdue';
 }
-
-const STORAGE_KEY = '@borrowed_books';
 
 export default function Peminjaman() {
   const router = useRouter();
   const [borrowedBooks, setBorrowedBooks] = useState<BorrowedBook[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadBorrowedBooks();
-  }, []);
+  // Auto-refresh saat screen focus
+  useFocusEffect(
+    useCallback(() => {
+      loadBorrowedBooks();
+    }, [])
+  );
 
-  const loadBorrowedBooks = async () => {
+  const loadBorrowedBooks = async (silent = false) => {
+    if (!silent) setLoading(true);
+
     try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const books = JSON.parse(stored);
-        // Calculate days remaining
-        const updatedBooks = books.map((book: BorrowedBook) => {
-          const returnDate = new Date(book.returnDate);
+      // Ambil data dari AsyncStorage
+      const STORAGE_KEY = '@borrowed_books';
+      const storedBooks = await AsyncStorage.getItem(STORAGE_KEY);
+      
+      if (storedBooks) {
+        const booksArray = JSON.parse(storedBooks);
+        
+        // Format data sesuai dengan interface BorrowedBook
+        const formattedBooks = booksArray.map((item: any) => {
+          // Hitung sisa hari
+          const returnDateObj = new Date(item.returnDate);
           const today = new Date();
-          const diffTime = returnDate.getTime() - today.getTime();
-          const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          const diffTime = returnDateObj.getTime() - today.getTime();
+          let daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
           
+          // Pastikan tidak negatif
+          if (daysRemaining < 0) daysRemaining = 0;
+
+          // Konversi status dari 'active' ke 'dipinjam'
+          let status: any = item.status;
+          if (item.status === 'active') {
+            status = 'dipinjam';
+          } else if (item.status === 'menunggu konfirmasi') {
+            status = 'menunggu konfirmasi';
+          }
+
           return {
-            ...book,
-            daysRemaining,
-            status: daysRemaining < 0 ? 'overdue' : 'active',
+            id: item.id || `${item.bookId}_${Date.now()}`,
+            bookId: item.bookId || item.id,
+            bookTitle: item.bookTitle || 'Judul tidak diketahui',
+            bookAuthor: item.bookAuthor || 'Penulis tidak diketahui',
+            bookCover: item.bookCover || 'https://via.placeholder.com/150x200',
+            bookCategory: item.bookCategory || 'Kategori tidak diketahui',
+            borrowDate: item.borrowDate || new Date().toLocaleDateString('id-ID'),
+            returnDate: item.returnDate || new Date().toLocaleDateString('id-ID'),
+            daysRemaining: item.daysRemaining || daysRemaining,
+            duration: item.duration || `${item.daysRemaining || daysRemaining} hari`,
+            notes: item.notes || '',
+            status: status,
           };
         });
-        setBorrowedBooks(updatedBooks);
+
+        // Sort by latest first (yang paling baru di atas)
+        const sortedBooks = formattedBooks.sort((a: BorrowedBook, b: BorrowedBook) => {
+          // Coba sort berdasarkan timestamp di ID
+          const idA = a.id.split('_').pop() || '0';
+          const idB = b.id.split('_').pop() || '0';
+          return parseInt(idB) - parseInt(idA);
+        });
+
+        setBorrowedBooks(sortedBooks);
+      } else {
+        setBorrowedBooks([]);
       }
     } catch (error) {
       console.error('Error loading borrowed books:', error);
+      if (!silent) {
+        Alert.alert('Error', 'Gagal memuat data peminjaman');
+      }
+    } finally {
+      if (!silent) setLoading(false);
     }
   };
 
@@ -71,7 +117,54 @@ export default function Peminjaman() {
     setRefreshing(false);
   };
 
-  const handleReturnBook = (book: BorrowedBook) => {
+  const getStatusConfig = (status: string) => {
+    switch (status) {
+      case 'menunggu konfirmasi':
+        return {
+          color: '#FF9800',
+          icon: 'clock-outline',
+          text: 'Menunggu Konfirmasi',
+          bgColor: '#FFF3E0',
+        };
+      case 'sudah dikonfirmasi':
+        return {
+          color: '#2196F3',
+          icon: 'check-circle',
+          text: 'Terkonfirmasi',
+          bgColor: '#E3F2FD',
+        };
+      case 'dipinjam':
+        return {
+          color: '#4CAF50',
+          icon: 'book-check',
+          text: 'Sedang Dipinjam',
+          bgColor: '#E8F5E9',
+        };
+      case 'dikembalikan':
+        return {
+          color: '#9C27B0',
+          icon: 'check-all',
+          text: 'Dikembalikan',
+          bgColor: '#F3E5F5',
+        };
+      case 'overdue':
+        return {
+          color: '#F44336',
+          icon: 'alert-circle',
+          text: 'Terlambat',
+          bgColor: '#FFEBEE',
+        };
+      default:
+        return {
+          color: '#666',
+          icon: 'help-circle',
+          text: status,
+          bgColor: '#f5f5f5',
+        };
+    }
+  };
+
+  const handleReturnBook = async (book: BorrowedBook) => {
     Alert.alert(
       'Konfirmasi Pengembalian',
       `Apakah Anda yakin ingin mengembalikan buku "${book.bookTitle}"?`,
@@ -85,33 +178,22 @@ export default function Peminjaman() {
           style: 'default',
           onPress: async () => {
             try {
-              // Remove from borrowed books
-              const updatedBooks = borrowedBooks.filter(b => b.id !== book.id);
-              await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedBooks));
+              // Update status di AsyncStorage
+              const STORAGE_KEY = '@borrowed_books';
+              const storedBooks = await AsyncStorage.getItem(STORAGE_KEY);
               
-              // Add to history
-              const historyKey = '@borrow_history';
-              const historyStored = await AsyncStorage.getItem(historyKey);
-              const history = historyStored ? JSON.parse(historyStored) : [];
-              
-              const historyItem = {
-                ...book,
-                returnedDate: new Date().toISOString(),
-                actualReturnDate: new Date().toLocaleDateString('id-ID'),
-                status: book.status === 'overdue' ? 'returned_late' : 'returned_on_time',
-              };
-              
-              history.unshift(historyItem);
-              await AsyncStorage.setItem(historyKey, JSON.stringify(history));
-              
-              // Update state
-              setBorrowedBooks(updatedBooks);
-              
-              Alert.alert(
-                'Berhasil!',
-                'Buku berhasil dikembalikan. Terima kasih telah meminjam buku di perpustakaan kami.',
-                [{ text: 'OK' }]
-              );
+              if (storedBooks) {
+                const booksArray = JSON.parse(storedBooks);
+                
+                // Update status buku menjadi 'dikembalikan'
+                const updatedBooks = booksArray.map((item: any) => 
+                  item.id === book.id ? { ...item, status: 'dikembalikan' } : item
+                );
+                
+                await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedBooks));
+                Alert.alert('Berhasil!', 'Buku berhasil dikembalikan');
+                loadBorrowedBooks();
+              }
             } catch (error) {
               console.error('Error returning book:', error);
               Alert.alert('Error', 'Gagal mengembalikan buku');
@@ -122,86 +204,66 @@ export default function Peminjaman() {
     );
   };
 
-  const handleExtend = (book: BorrowedBook) => {
+  const handleDeleteBook = async (book: BorrowedBook) => {
     Alert.alert(
-      'Perpanjang Peminjaman',
-      `Fitur perpanjangan akan segera tersedia untuk buku "${book.bookTitle}"`,
-      [{ text: 'OK' }]
+      'Hapus Peminjaman',
+      `Apakah Anda yakin ingin menghapus peminjaman buku "${book.bookTitle}"?`,
+      [
+        {
+          text: 'Batal',
+          style: 'cancel',
+        },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const STORAGE_KEY = '@borrowed_books';
+              const storedBooks = await AsyncStorage.getItem(STORAGE_KEY);
+              
+              if (storedBooks) {
+                const booksArray = JSON.parse(storedBooks);
+                
+                // Hapus buku dari array
+                const updatedBooks = booksArray.filter((item: any) => item.id !== book.id);
+                
+                await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedBooks));
+                Alert.alert('Berhasil!', 'Peminjaman berhasil dihapus');
+                loadBorrowedBooks();
+              }
+            } catch (error) {
+              console.error('Error deleting book:', error);
+              Alert.alert('Error', 'Gagal menghapus peminjaman');
+            }
+          },
+        },
+      ]
     );
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'overdue':
-        return '#F44336';
-      case 'active':
-        return '#4CAF50';
-      default:
-        return '#666';
-    }
-  };
-
-  const getStatusText = (book: BorrowedBook) => {
-    if (book.status === 'overdue') {
-      return `Terlambat ${Math.abs(book.daysRemaining)} hari`;
-    }
-    if (book.daysRemaining === 0) {
-      return 'Jatuh tempo hari ini';
-    }
-    if (book.daysRemaining <= 3) {
-      return `${book.daysRemaining} hari lagi`;
-    }
-    return `${book.daysRemaining} hari lagi`;
-  };
-
   const renderBorrowedBook = (book: BorrowedBook) => {
-    const isOverdue = book.status === 'overdue';
-    const isNearDue = book.daysRemaining <= 3 && book.daysRemaining >= 0;
+    const statusConfig = getStatusConfig(book.status);
 
     return (
-      <View
-        key={book.id}
-        style={[
-          styles.bookCard,
-          isOverdue && styles.bookCardOverdue,
-          isNearDue && styles.bookCardWarning,
-        ]}
-      >
+      <View key={book.id} style={styles.bookCard}>
         {/* Status Badge */}
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: getStatusColor(book.status) },
-          ]}
-        >
-          <Icon
-            name={isOverdue ? 'alert-circle' : 'clock-outline'}
-            size={14}
-            color="white"
-          />
-          <Text style={styles.statusText}>{getStatusText(book)}</Text>
+        <View style={[styles.statusBadge, { backgroundColor: statusConfig.color }]}>
+          <Icon name={statusConfig.icon} size={14} color="white" />
+          <Text style={styles.statusText}>{statusConfig.text}</Text>
         </View>
 
         <View style={styles.bookContent}>
           {/* Book Cover */}
-          <TouchableOpacity
-            onPress={() => router.push(`/Home/Detail?bookId=${book.bookId}`)}
-          >
-            <Image source={{ uri: book.bookCover }} style={styles.bookCover} />
-          </TouchableOpacity>
+          <Image source={{ uri: book.bookCover }} style={styles.bookCover} />
 
           {/* Book Info */}
           <View style={styles.bookInfo}>
-            <TouchableOpacity
-              onPress={() => router.push(`/Home/Detail?bookId=${book.bookId}`)}
-            >
-              <Text style={styles.bookTitle} numberOfLines={2}>
-                {book.bookTitle}
-              </Text>
-              <Text style={styles.bookAuthor} numberOfLines={1}>
-                {book.bookAuthor}
-              </Text>
-            </TouchableOpacity>
+            <Text style={styles.bookTitle} numberOfLines={2}>
+              {book.bookTitle}
+            </Text>
+            <Text style={styles.bookAuthor} numberOfLines={1}>
+              {book.bookAuthor}
+            </Text>
 
             <View style={styles.categoryBadge}>
               <Icon name="book" size={12} color="#2196F3" />
@@ -215,26 +277,30 @@ export default function Peminjaman() {
                 <Text style={styles.dateLabel}>Pinjam:</Text>
                 <Text style={styles.dateValue}>{book.borrowDate}</Text>
               </View>
+              
               <View style={styles.dateItem}>
-                <Icon
-                  name="calendar-end"
-                  size={14}
-                  color={isOverdue ? '#F44336' : '#4CAF50'}
-                />
+                <Icon name="calendar-end" size={14} color={statusConfig.color} />
                 <Text style={styles.dateLabel}>Kembali:</Text>
-                <Text
-                  style={[
-                    styles.dateValue,
-                    isOverdue && { color: '#F44336', fontWeight: '700' },
-                  ]}
-                >
-                  {book.returnDate}
-                </Text>
+                <Text style={styles.dateValue}>{book.returnDate}</Text>
               </View>
+
+              {/* Sisa Waktu untuk buku yang masih dipinjam */}
+              {book.status === 'dipinjam' && book.daysRemaining > 0 && (
+                <View style={styles.dateItem}>
+                  <Icon name="clock" size={14} color={book.daysRemaining <= 3 ? '#F44336' : '#4CAF50'} />
+                  <Text style={styles.dateLabel}>Sisa Waktu:</Text>
+                  <Text style={[styles.dateValue, { 
+                    color: book.daysRemaining <= 3 ? '#F44336' : '#333',
+                    fontWeight: 'bold' 
+                  }]}>
+                    {book.daysRemaining} hari
+                  </Text>
+                </View>
+              )}
             </View>
 
             {/* Notes */}
-            {book.notes && (
+            {book.notes && book.notes.trim() !== '' && (
               <View style={styles.notesContainer}>
                 <Icon name="note-text" size={12} color="#999" />
                 <Text style={styles.notesText} numberOfLines={2}>
@@ -245,20 +311,22 @@ export default function Peminjaman() {
 
             {/* Action Buttons */}
             <View style={styles.actionButtons}>
+              {book.status === 'dipinjam' && (
+                <TouchableOpacity
+                  style={styles.returnButton}
+                  onPress={() => handleReturnBook(book)}
+                >
+                  <Icon name="check-circle" size={16} color="white" />
+                  <Text style={styles.returnButtonText}>Kembalikan</Text>
+                </TouchableOpacity>
+              )}
+              
               <TouchableOpacity
-                style={styles.extendButton}
-                onPress={() => handleExtend(book)}
+                style={styles.deleteButton}
+                onPress={() => handleDeleteBook(book)}
               >
-                <Icon name="clock-plus-outline" size={16} color="#FF9800" />
-                <Text style={styles.extendButtonText}>Perpanjang</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.returnButton}
-                onPress={() => handleReturnBook(book)}
-              >
-                <Icon name="check-circle" size={16} color="white" />
-                <Text style={styles.returnButtonText}>Kembalikan</Text>
+                <Icon name="delete" size={16} color="#F44336" />
+                <Text style={styles.deleteButtonText}>Hapus</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -267,6 +335,20 @@ export default function Peminjaman() {
     );
   };
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Buku Dipinjam</Text>
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#2196F3" />
+          <Text style={styles.loadingText}>Memuat data...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
@@ -274,40 +356,20 @@ export default function Peminjaman() {
         <View>
           <Text style={styles.headerTitle}>Buku Dipinjam</Text>
           <Text style={styles.headerSubtitle}>
-            {borrowedBooks.length} buku sedang dipinjam
+            {borrowedBooks.length} buku dalam proses
           </Text>
         </View>
         <TouchableOpacity
-          style={styles.historyButton}
-          onPress={() => router.push('/Home/History')}
+          style={styles.refreshButton}
+          onPress={onRefresh}
+          disabled={refreshing}
         >
-          <Icon name="history" size={24} color="#2196F3" />
+          <Icon
+            name="refresh"
+            size={24}
+            color="#2196F3"
+          />
         </TouchableOpacity>
-      </View>
-
-      {/* Stats Cards */}
-      <View style={styles.statsContainer}>
-        <View style={[styles.statCard, { backgroundColor: '#E3F2FD' }]}>
-          <Icon name="book-check" size={24} color="#2196F3" />
-          <Text style={styles.statNumber}>{borrowedBooks.length}</Text>
-          <Text style={styles.statLabel}>Total Pinjam</Text>
-        </View>
-
-        <View style={[styles.statCard, { backgroundColor: '#FFF3E0' }]}>
-          <Icon name="clock-alert" size={24} color="#FF9800" />
-          <Text style={styles.statNumber}>
-            {borrowedBooks.filter(b => b.daysRemaining <= 3 && b.daysRemaining >= 0).length}
-          </Text>
-          <Text style={styles.statLabel}>Segera Jatuh Tempo</Text>
-        </View>
-
-        <View style={[styles.statCard, { backgroundColor: '#FFEBEE' }]}>
-          <Icon name="alert-circle" size={24} color="#F44336" />
-          <Text style={styles.statNumber}>
-            {borrowedBooks.filter(b => b.status === 'overdue').length}
-          </Text>
-          <Text style={styles.statLabel}>Terlambat</Text>
-        </View>
       </View>
 
       {/* Books List */}
@@ -321,13 +383,13 @@ export default function Peminjaman() {
         {borrowedBooks.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Icon name="book-off-outline" size={80} color="#ddd" />
-            <Text style={styles.emptyText}>Belum ada buku yang dipinjam</Text>
+            <Text style={styles.emptyText}>Belum ada peminjaman</Text>
             <Text style={styles.emptySubtext}>
               Pinjam buku favorit Anda sekarang!
             </Text>
             <TouchableOpacity
               style={styles.browseButton}
-              onPress={() => router.push('/Home/DaftarBuku')}
+              onPress={() => router.push('/Home')}
             >
               <Icon name="book-search" size={20} color="white" />
               <Text style={styles.browseButtonText}>Jelajahi Buku</Text>
@@ -371,7 +433,7 @@ const styles = StyleSheet.create({
     color: '#666',
     marginTop: 2,
   },
-  historyButton: {
+  refreshButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -379,29 +441,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  statsContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  statCard: {
+  loadingContainer: {
     flex: 1,
-    borderRadius: 12,
-    padding: 12,
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1a1a1a',
-    marginTop: 8,
-  },
-  statLabel: {
-    fontSize: 11,
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
     color: '#666',
-    marginTop: 4,
-    textAlign: 'center',
   },
   scrollView: {
     flex: 1,
@@ -423,13 +471,6 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: '#4CAF50',
   },
-  bookCardWarning: {
-    borderLeftColor: '#FF9800',
-  },
-  bookCardOverdue: {
-    borderLeftColor: '#F44336',
-    backgroundColor: '#FFF5F5',
-  },
   statusBadge: {
     position: 'absolute',
     top: 12,
@@ -440,6 +481,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 12,
     gap: 4,
+    zIndex: 10,
   },
   statusText: {
     color: 'white',
@@ -496,15 +538,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginBottom: 4,
   },
   dateLabel: {
     fontSize: 12,
     color: '#666',
+    width: 70,
   },
   dateValue: {
     fontSize: 12,
     color: '#333',
     fontWeight: '600',
+    flex: 1,
   },
   notesContainer: {
     flexDirection: 'row',
@@ -526,23 +571,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
-  extendButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFF3E0',
-    paddingVertical: 10,
-    borderRadius: 10,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#FFE0B2',
-  },
-  extendButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FF9800',
-  },
   returnButton: {
     flex: 1,
     flexDirection: 'row',
@@ -557,6 +585,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: 'white',
+  },
+  deleteButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFEBEE',
+    paddingVertical: 10,
+    borderRadius: 10,
+    gap: 6,
+  },
+  deleteButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#F44336',
   },
   emptyContainer: {
     flex: 1,

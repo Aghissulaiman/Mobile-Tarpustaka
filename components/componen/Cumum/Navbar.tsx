@@ -10,7 +10,8 @@ import {
 } from "react-native";
 import { 
   BookOpen, Heart, History, Home, List, Menu, X, 
-  Search, User, Settings, LogOut
+  Search, User, Settings, LogOut, ChevronRight,
+  Bell, Clock, Bookmark, Tag
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
 
@@ -31,14 +32,14 @@ export default function Navbar({ children }: NavbarSidebarProps) {
     setOpen(!open);
     Animated.timing(slide, {
       toValue: open ? 0 : 1,
-      duration: 250,
+      duration: 300,
       useNativeDriver: true,
     }).start();
   };
 
   const translateX = slide.interpolate({
     inputRange: [0, 1],
-    outputRange: [-SCREEN_WIDTH * 0.7, 0],
+    outputRange: [-SCREEN_WIDTH * 0.8, 0],
   });
 
   const handleNavigate = (route: string) => {
@@ -48,29 +49,28 @@ export default function Navbar({ children }: NavbarSidebarProps) {
 
   const handleSearch = () => {
     if (searchQuery.trim()) {
-      // Navigate ke halaman search dengan query parameter
       router.push(`/Home/SearchPage?query=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery(""); // Clear search after navigation
+      setSearchQuery("");
     }
   };
 
   const menuItems = [
-    { label: "Home", icon: Home, route: "/Home/Page" },
-    { label: "History", icon: History, route: "/Home/HistoryPage" },
-    { label: "Buku Dipinjam", icon: BookOpen, route: "/Home/Peminjaman" },
-    { label: "Wishlist Buku", icon: Heart, route: "/Home/WishlistPage" },
-    { label: "Kategori", icon: List, route: "/Home/Kategori" },
-    { label: "Daftar Buku", icon: BookOpen, route: "/Home/DaftarBuku" },
+    { label: "Beranda", icon: Home, route: "/Home/Page", color: "#0077ff" },
+    { label: "Riwayat", icon: History, route: "/Home/HistoryPage", color: "#10b981" },
+    { label: "Buku Dipinjam", icon: BookOpen, route: "/(tabs)/Home/ProsesPeminjaman", color: "#f59e0b" },
+    { label: "Wishlist", icon: Heart, route: "/Home/WishlistPage", color: "#ef4444" },
+    { label: "Kategori", icon: Tag, route: "/Home/Kategori", color: "#8b5cf6" },
+    { label: "Notifikasi", icon: Bell, route: "/Home/Notifications", color: "#3b82f6" },
   ];
 
   const handleProfileAction = (action: string) => {
     setProfileOpen(false);
     switch(action) {
       case "profile":
-        router.push("/Home/Profile");
+        router.push("/Home/ProfilePage");
         break;
       case "settings":
-        router.push("/Home/Pengaturan");
+        router.push("/Home/SettingsPage");
         break;
       case "logout":
         console.log("Logout pressed");
@@ -84,66 +84,98 @@ export default function Navbar({ children }: NavbarSidebarProps) {
 
       {/* Backdrop untuk Sidebar */}
       {open && (
-        <TouchableOpacity style={styles.backdrop} onPress={toggleSidebar} />
+        <TouchableOpacity 
+          style={styles.backdrop} 
+          onPress={toggleSidebar}
+          activeOpacity={0.9}
+        />
       )}
 
       {/* Sidebar */}
       <Animated.View style={[styles.sidebar, { transform: [{ translateX }] }]}>
         <View style={styles.sidebarHeader}>
-          <Text style={styles.sidebarTitle}>Menu</Text>
+          <View style={styles.userInfo}>
+            <View style={styles.avatar}>
+              <User size={30} color="#0077ff" />
+            </View>
+            <View>
+              <Text style={styles.userName}>Pengguna</Text>
+              <Text style={styles.userEmail}>user@example.com</Text>
+            </View>
+          </View>
           <TouchableOpacity onPress={toggleSidebar} style={styles.closeButton}>
-            <X size={24} color="#333" />
+            <X size={24} color="#64748b" />
           </TouchableOpacity>
         </View>
         
-        {menuItems.map((item, index) => {
-          const Icon = item.icon;
-          return (
-            <TouchableOpacity 
-              key={index} 
-              style={styles.menuItem}
-              onPress={() => handleNavigate(item.route)}
-            >
-              <Icon size={22} color="#333" />
-              <Text style={styles.menuText}>{item.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        <View style={styles.sidebarContent}>
+          {menuItems.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <TouchableOpacity 
+                key={index} 
+                style={styles.menuItem}
+                onPress={() => handleNavigate(item.route)}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.iconContainer, { backgroundColor: `${item.color}15` }]}>
+                  <Icon size={20} color={item.color} />
+                </View>
+                <Text style={styles.menuText}>{item.label}</Text>
+                <ChevronRight size={16} color="#cbd5e1" />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        
+        <View style={styles.sidebarFooter}>
+          <TouchableOpacity 
+            style={styles.logoutButton}
+            onPress={() => handleProfileAction("logout")}
+            activeOpacity={0.7}
+          >
+            <LogOut size={20} color="#ef4444" />
+            <Text style={styles.logoutText}>Keluar</Text>
+          </TouchableOpacity>
+        </View>
       </Animated.View>
 
       {/* Navbar */}
       <View style={styles.navbar}>
         <TouchableOpacity onPress={toggleSidebar} style={styles.menuButton}>
-          {open ? <X size={28} color="white" /> : <Menu size={28} color="white" />}
+          <Menu size={26} color="white" />
         </TouchableOpacity>
 
         {/* Search Input */}
-        <View style={styles.searchBox}>
-          <TouchableOpacity onPress={handleSearch}>
-            <Search size={18} color="#555" style={{ marginRight: 6 }} />
-          </TouchableOpacity>
-          <TextInput 
-            placeholder="Cari buku..." 
-            style={styles.searchInput} 
-            placeholderTextColor="#999"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onSubmitEditing={handleSearch}
-            returnKeyType="search"
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <X size={16} color="#999" />
-            </TouchableOpacity>
-          )}
+        <View style={styles.searchContainer}>
+          <View style={styles.searchBox}>
+            <Search size={18} color="#64748b" />
+            <TextInput 
+              placeholder="Cari buku, penulis, kategori..." 
+              style={styles.searchInput} 
+              placeholderTextColor="#94a3b8"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onSubmitEditing={handleSearch}
+              returnKeyType="search"
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")} hitSlop={10}>
+                <X size={16} color="#94a3b8" />
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         {/* Profile Icon */}
         <TouchableOpacity 
           onPress={() => setProfileOpen(!profileOpen)}
           style={styles.profileButton}
+          activeOpacity={0.7}
         >
-          <User size={26} color="white" />
+          <View style={styles.profileAvatar}>
+            <User size={20} color="white" />
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -153,30 +185,48 @@ export default function Navbar({ children }: NavbarSidebarProps) {
           <TouchableOpacity 
             style={styles.backdrop}
             onPress={() => setProfileOpen(false)}
+            activeOpacity={0.9}
           />
           <View style={styles.profileDropdown}>
+            <View style={styles.profileHeader}>
+              <View style={styles.dropdownAvatar}>
+                <User size={24} color="#0077ff" />
+              </View>
+              <View>
+                <Text style={styles.dropdownName}>Pengguna</Text>
+                <Text style={styles.dropdownEmail}>user@example.com</Text>
+              </View>
+            </View>
+            
+            <View style={styles.dropdownDivider} />
+            
             <TouchableOpacity 
               style={styles.profileItem}
               onPress={() => handleProfileAction("profile")}
+              activeOpacity={0.7}
             >
-              <User size={18} color="#333" style={{ marginRight: 10 }} />
-              <Text style={styles.profileText}>Profile</Text>
+              <User size={18} color="#475569" />
+              <Text style={styles.profileText}>Profil Saya</Text>
             </TouchableOpacity>
             
             <TouchableOpacity 
               style={styles.profileItem}
               onPress={() => handleProfileAction("settings")}
+              activeOpacity={0.7}
             >
-              <Settings size={18} color="#333" style={{ marginRight: 10 }} />
+              <Settings size={18} color="#475569" />
               <Text style={styles.profileText}>Pengaturan</Text>
             </TouchableOpacity>
             
+            <View style={styles.dropdownDivider} />
+            
             <TouchableOpacity 
-              style={styles.profileItem}
+              style={[styles.profileItem, styles.logoutItem]}
               onPress={() => handleProfileAction("logout")}
+              activeOpacity={0.7}
             >
-              <LogOut size={18} color="red" style={{ marginRight: 10 }} />
-              <Text style={[styles.profileText, { color: "red" }]}>Log Out</Text>
+              <LogOut size={18} color="#ef4444" />
+              <Text style={styles.logoutText}>Keluar</Text>
             </TouchableOpacity>
           </View>
         </>
@@ -194,43 +244,76 @@ export default function Navbar({ children }: NavbarSidebarProps) {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: "#eef2f5" 
+    backgroundColor: "#f8fafc" 
   },
 
   navbar: {
-    height: 80,
+    height: 90,
     backgroundColor: "#0077ff",
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    elevation: 6,
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    elevation: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    shadowColor: "#0077ff",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
   },
 
   menuButton: {
     padding: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+
+  searchContainer: {
+    flex: 1,
+    marginHorizontal: 15,
   },
 
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    flex: 1,
-    marginHorizontal: 15,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    height: 38,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    height: 42,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
 
   searchInput: {
     flex: 1,
-    color: "#000",
-    fontSize: 14,
+    color: "#1e293b",
+    fontSize: 15,
+    marginLeft: 10,
+    fontWeight: '400',
   },
 
   profileButton: {
-    padding: 8,
+    padding: 6,
+  },
+
+  profileAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
 
   sidebar: {
@@ -238,32 +321,94 @@ const styles = StyleSheet.create({
     left: 0, 
     top: 0, 
     bottom: 0,
-    width: SCREEN_WIDTH * 0.7,
-    backgroundColor: "#fff",
+    width: SCREEN_WIDTH * 0.8,
+    backgroundColor: "#ffffff",
     paddingTop: 50,
-    elevation: 20,
-    zIndex: 50,
+    elevation: 25,
+    zIndex: 100,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 2,
+      height: 0,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
   },
 
   sidebarHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 20,
+    alignItems: "flex-start",
+    paddingHorizontal: 24,
+    paddingBottom: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-    marginBottom: 10,
+    borderBottomColor: "#f1f5f9",
   },
 
-  sidebarTitle: {
-    fontSize: 22,
+  userInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#f0f9ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#e0f2fe',
+  },
+
+  userName: {
+    fontSize: 18,
     fontWeight: "700",
-    color: "#333",
+    color: "#1e293b",
+    marginBottom: 2,
+  },
+
+  userEmail: {
+    fontSize: 13,
+    color: "#64748b",
+    fontWeight: "400",
   },
 
   closeButton: {
-    padding: 5,
+    padding: 6,
+    backgroundColor: '#f8fafc',
+    borderRadius: 8,
+  },
+
+  sidebarContent: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+  },
+
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginVertical: 4,
+  },
+
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  menuText: { 
+    flex: 1,
+    fontSize: 15, 
+    color: "#334155",
+    fontWeight: "500",
   },
 
   backdrop: {
@@ -272,56 +417,111 @@ const styles = StyleSheet.create({
     left: 0, 
     right: 0, 
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.3)",
-    zIndex: 40,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    zIndex: 90,
   },
 
-  menuItem: {
+  sidebarFooter: {
+    position: 'absolute',
+    bottom: 30,
+    left: 24,
+    right: 24,
+  },
+
+  logoutButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 20,
-    borderRadius: 8,
-    marginHorizontal: 10,
-    marginVertical: 2,
+    backgroundColor: '#fef2f2',
+    borderRadius: 12,
   },
 
-  menuText: { 
-    fontSize: 16, 
-    color: "#333",
-    fontWeight: "500",
+  logoutText: { 
+    fontSize: 15, 
+    color: "#ef4444",
+    fontWeight: "600",
   },
 
   profileDropdown: {
     position: "absolute",
-    right: 16,
-    top: 85,
-    width: 180,
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    elevation: 10,
-    zIndex: 70,
-    paddingVertical: 8,
+    right: 20,
+    top: 95,
+    width: 240,
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    elevation: 15,
+    zIndex: 100,
+    paddingVertical: 12,
     shadowColor: "#000",
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 4,
     },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    overflow: 'hidden',
+  },
+
+  profileHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    paddingBottom: 12,
+  },
+
+  dropdownAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#f0f9ff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#e0f2fe',
+  },
+
+  dropdownName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1e293b",
+    marginBottom: 2,
+  },
+
+  dropdownEmail: {
+    fontSize: 13,
+    color: "#64748b",
+    fontWeight: "400",
+  },
+
+  dropdownDivider: {
+    height: 1,
+    backgroundColor: "#f1f5f9",
+    marginVertical: 8,
+    marginHorizontal: 16,
   },
 
   profileItem: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    paddingHorizontal: 15,
+    gap: 12,
+    padding: 14,
+    paddingHorizontal: 16,
+  },
+
+  logoutItem: {
+    backgroundColor: '#fef2f2',
+    marginHorizontal: 8,
+    marginTop: 4,
+    borderRadius: 10,
   },
 
   profileText: { 
-    fontSize: 15, 
-    color: "#333",
+    flex: 1,
+    fontSize: 14, 
+    color: "#475569",
     fontWeight: "500",
   },
 

@@ -79,7 +79,7 @@ export default function RegisterPage() {
       {/* Button Register */}
       <TouchableOpacity
         className="bg-blue-600 w-full rounded-xl py-4 shadow-lg mb-4"
-        onPress={() => router.push("/")}
+        onPress={() => router.push("/login/page")}
       >
         <Text className="text-center text-white text-lg font-bold">
           Register

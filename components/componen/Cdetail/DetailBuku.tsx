@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Image,
   SafeAreaView,
@@ -9,55 +9,166 @@ import {
   TouchableOpacity,
   View,
   Dimensions,
-  Alert,
+  ActivityIndicator,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-
-// Import data dari file yang sama
-import data from '../../../data.json';
 
 const { width } = Dimensions.get('window');
 
 const DetailBuku = () => {
   const router = useRouter();
-  const { bookId } = useLocalSearchParams();
+  const { bookId, bookData } = useLocalSearchParams();
   
-  // Cari buku berdasarkan ID
-  const book = data.books.find(b => b.id === bookId);
-  
+  const [book, setBook] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
 
-  // Jika buku tidak ditemukan
-  if (!book) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Icon name="arrow-left" size={24} color="#333" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Detail Buku</Text>
-          <View style={{ width: 24 }} />
-        </View>
-        <View style={styles.emptyContainer}>
-          <Icon name="book-alert" size={60} color="#ccc" />
-          <Text style={styles.emptyText}>Buku tidak ditemukan</Text>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-          >
-            <Text style={styles.backButtonText}>Kembali ke Daftar</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  // API URL - gunakan ID dari parameter atau ambil dari API langsung
+  const API_URL = `https://books-api-green.vercel.app/books/${bookId || ''}`;
+
+  // Fungsi untuk fetch data buku
+  const fetchBookData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Jika ada bookData dari parameter (dikirim dari DaftarBuku)
+      if (bookData) {
+        try {
+          const parsedData = JSON.parse(bookData);
+          // Transform data dari API ke format yang diharapkan
+          const transformedBook = {
+            id: parsedData.id?.toString() || '1',
+            title: parsedData.title || 'Judul tidak tersedia',
+            author: parsedData.author || 'Penulis tidak diketahui',
+            cover: parsedData.image || 'https://via.placeholder.com/150x200?text=No+Cover',
+            category: parsedData.category || 'Umum',
+            description: parsedData.description || 'Tidak ada deskripsi tersedia.',
+            year: parsedData.year || 'Tidak diketahui',
+            publisher: parsedData.publisher || 'Tidak diketahui',
+            pages: parsedData.pages || 'Tidak diketahui',
+            language: parsedData.language || 'Indonesia',
+            isbn: parsedData.isbn || 'Tidak ada',
+            stock: parsedData.stock || 0,
+            condition: parsedData.condition || 'Baik',
+            // Tambahkan field default untuk yang tidak ada di API
+            difficulty: parsedData.condition === 'Baik' ? 'Mudah' : 
+                       parsedData.condition === 'Sedang' ? 'Sedang' : 'Sulit',
+            rating: 4.5, // Default rating
+            readingTime: parsedData.pages 
+              ? `${Math.ceil(Number(parsedData.pages) / 10)} min`
+              : '30 min',
+            genre: parsedData.category || 'Fiksi',
+            // Simpan data original
+            originalData: parsedData
+          };
+          setBook(transformedBook);
+          setLoading(false);
+          return;
+        } catch (parseError) {
+          console.log('Error parsing bookData:', parseError);
+        }
+      }
+
+      // Jika tidak ada bookData, fetch dari API menggunakan ID
+      if (bookId) {
+        const response = await fetch(API_URL);
+        
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil data. Status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        // Transform data dari API ke format yang diharapkan
+        const transformedBook = {
+          id: data.id?.toString() || '1',
+          title: data.title || 'Judul tidak tersedia',
+          author: data.author || 'Penulis tidak diketahui',
+          cover: data.image || 'https://via.placeholder.com/150x200?text=No+Cover',
+          category: data.category || 'Umum',
+          description: data.description || 'Tidak ada deskripsi tersedia.',
+          year: data.year || 'Tidak diketahui',
+          publisher: data.publisher || 'Tidak diketahui',
+          pages: data.pages || 'Tidak diketahui',
+          language: data.language || 'Indonesia',
+          isbn: data.isbn || 'Tidak ada',
+          stock: data.stock || 0,
+          condition: data.condition || 'Baik',
+          difficulty: data.condition === 'Baik' ? 'Mudah' : 
+                     data.condition === 'Sedang' ? 'Sedang' : 'Sulit',
+          rating: 4.5, // Default rating
+          readingTime: data.pages 
+            ? `${Math.ceil(Number(data.pages) / 10)} min`
+            : '30 min',
+          genre: data.category || 'Fiksi',
+          // Untuk field yang tidak ada di API, kita buat default
+          characters: data.characters || [],
+          chapters: data.chapters || [],
+          awards: data.awards || [],
+          funFacts: data.funFacts || [],
+          originalData: data
+        };
+        
+        setBook(transformedBook);
+      }
+    } catch (err) {
+      console.error('Error fetching book details:', err);
+      setError('Gagal memuat detail buku. Coba lagi nanti.');
+      
+      // Fallback: coba fetch semua buku dan cari yang sesuai
+      if (bookId) {
+        try {
+          const allBooksResponse = await fetch('https://books-api-green.vercel.app/books');
+          if (allBooksResponse.ok) {
+            const allBooks = await allBooksResponse.json();
+            const foundBook = allBooks.find(b => b.id.toString() === bookId.toString());
+            if (foundBook) {
+              const transformedBook = {
+                id: foundBook.id?.toString(),
+                title: foundBook.title,
+                author: foundBook.author,
+                cover: foundBook.image,
+                category: foundBook.category,
+                description: foundBook.description,
+                year: foundBook.year,
+                publisher: foundBook.publisher,
+                pages: foundBook.pages,
+                difficulty: foundBook.condition === 'Baik' ? 'Mudah' : 
+                           foundBook.condition === 'Sedang' ? 'Sedang' : 'Sulit',
+                rating: 4.5,
+                readingTime: foundBook.pages 
+                  ? `${Math.ceil(Number(foundBook.pages) / 10)} min`
+                  : '30 min',
+                genre: foundBook.category,
+                originalData: foundBook
+              };
+              setBook(transformedBook);
+              setError(null);
+            }
+          }
+        } catch (fallbackError) {
+          console.error('Fallback also failed:', fallbackError);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBookData();
+  }, [bookId, bookData]);
 
   const toggleFavorite = () => {
     setIsFavorite(!isFavorite);
   };
 
   const handleBorrowBook = () => {
+    if (!book) return;
+    
     // Navigasi ke halaman konfirmasi peminjaman
     router.push({
       pathname: '/Home/Peminjaman',
@@ -72,15 +183,69 @@ const DetailBuku = () => {
   };
 
   const shareBook = async () => {
+    if (!book) return;
+    
     try {
       await Share.share({
-        message: ` ${book.title} oleh ${book.author}\n\n${book.description.substring(0, 150)}...\n\nKategori: ${book.category}`,
+        message: `${book.title} oleh ${book.author}\n\n${book.description?.substring(0, 150) || 'Deskripsi buku ini...'}...\n\nKategori: ${book.category}`,
         title: `Rekomendasi Buku: ${book.title}`,
       });
     } catch (error) {
       console.error('Error sharing:', error);
     }
   };
+
+  // LOADING STATE
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Icon name="arrow-left" size={24} color="#333" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Detail Buku</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#2196F3" />
+          <Text style={styles.loadingText}>Memuat detail buku...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ERROR STATE atau buku tidak ditemukan
+  if (error || !book) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Icon name="arrow-left" size={24} color="#333" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Detail Buku</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <View style={styles.emptyContainer}>
+          <Icon name="book-alert" size={60} color="#ccc" />
+          <Text style={styles.emptyText}>
+            {error || 'Buku tidak ditemukan'}
+          </Text>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.backButtonText}>Kembali ke Daftar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.backButton, { backgroundColor: '#4CAF50', marginTop: 10 }]}
+            onPress={fetchBookData}
+          >
+            <Text style={styles.backButtonText}>Coba Lagi</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -196,6 +361,38 @@ const DetailBuku = () => {
             </View>
             
             <View style={styles.detailItem}>
+              <Icon name="flag" size={22} color="#666" />
+              <View>
+                <Text style={styles.detailLabel}>Bahasa</Text>
+                <Text style={styles.detailValue}>{book.language}</Text>
+              </View>
+            </View>
+            
+            <View style={styles.detailItem}>
+              <Icon name="barcode" size={22} color="#666" />
+              <View>
+                <Text style={styles.detailLabel}>ISBN</Text>
+                <Text style={styles.detailValue}>{book.isbn}</Text>
+              </View>
+            </View>
+            
+            <View style={styles.detailItem}>
+              <Icon name="package-variant" size={22} color="#666" />
+              <View>
+                <Text style={styles.detailLabel}>Stok</Text>
+                <Text style={styles.detailValue}>{book.stock} buku</Text>
+              </View>
+            </View>
+            
+            <View style={styles.detailItem}>
+              <Icon name="check-circle" size={22} color="#666" />
+              <View>
+                <Text style={styles.detailLabel}>Kondisi</Text>
+                <Text style={styles.detailValue}>{book.condition}</Text>
+              </View>
+            </View>
+            
+            <View style={styles.detailItem}>
               <Icon name="clock-outline" size={22} color="#666" />
               <View>
                 <Text style={styles.detailLabel}>Waktu Baca</Text>
@@ -204,79 +401,57 @@ const DetailBuku = () => {
             </View>
           </View>
 
-          {/* Characters */}
-          {book.characters && book.characters.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Icon name="account-group" size={20} color="#2196F3" />
-                <Text style={styles.sectionTitle}>Tokoh Utama</Text>
-              </View>
-              <View style={styles.charactersGrid}>
-                {book.characters.map((character, index) => (
-                  <View key={index} style={styles.characterItem}>
-                    <Icon name="account" size={16} color="#666" />
-                    <Text style={styles.characterText}>{character}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
+          {/* Note: Characters, Chapters, Awards, FunFacts tidak ada di API asli
+              Jadi kita skip bagian ini atau buat dengan data kosong */}
 
-          {/* Chapters */}
-          {book.chapters && book.chapters.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Icon name="format-list-bulleted" size={20} color="#2196F3" />
-                <Text style={styles.sectionTitle}>Daftar Bab ({book.chapters.length})</Text>
-              </View>
-              <View style={styles.chaptersList}>
-                {book.chapters.map((chapter, index) => (
-                  <View key={index} style={styles.chapterItem}>
-                    <View style={styles.chapterNumber}>
-                      <Text style ={styles.chapterNumberText}>{index + 1}</Text>
-                    </View>
-                    <Text style={styles.chapterTitle}>{chapter}</Text>
-                  </View>
+          {/* Rating Section (tambahan) */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Icon name="star" size={20} color="#FFD700" />
+              <Text style={styles.sectionTitle}>Rating Buku</Text>
+            </View>
+            <View style={styles.ratingContainer}>
+              <View style={styles.ratingStars}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Icon
+                    key={star}
+                    name={star <= Math.floor(book.rating) ? "star" : "star-outline"}
+                    size={24}
+                    color="#FFD700"
+                  />
                 ))}
               </View>
+              <Text style={styles.ratingText}>{book.rating}/5.0</Text>
             </View>
-          )}
+          </View>
 
-          {/* Awards */}
-          {book.awards && book.awards.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Icon name="trophy" size={20} color="#FFD700" />
-                <Text style={styles.sectionTitle}>Penghargaan</Text>
+          {/* Additional Info */}
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Icon name="information" size={20} color="#2196F3" />
+              <Text style={styles.sectionTitle}>Informasi Tambahan</Text>
+            </View>
+            <View style={styles.infoList}>
+              <View style={styles.infoItem}>
+                <Icon name="shield-check" size={18} color="#4CAF50" />
+                <Text style={styles.infoText}>
+                  Buku ini tersedia untuk dipinjam
+                </Text>
               </View>
-              <View style={styles.awardsList}>
-                {book.awards.map((award, index) => (
-                  <View key={index} style={styles.awardItem}>
-                    <Icon name="trophy-outline" size={18} color="#FF9800" />
-                    <Text style={styles.awardText}>{award}</Text>
-                  </View>
-                ))}
+              <View style={styles.infoItem}>
+                <Icon name="clock-alert" size={18} color="#FF9800" />
+                <Text style={styles.infoText}>
+                  Maksimal peminjaman: 7 hari
+                </Text>
+              </View>
+              <View style={styles.infoItem}>
+                <Icon name="book-multiple" size={18} color="#9C27B0" />
+                <Text style={styles.infoText}>
+                  Kategori: {book.category}
+                </Text>
               </View>
             </View>
-          )}
-
-          {/* Fun Facts */}
-          {book.funFacts && book.funFacts.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Icon name="lightbulb-on" size={20} color="#FF9800" />
-                <Text style={styles.sectionTitle}>Fakta Menarik</Text>
-              </View>
-              <View style={styles.factsList}>
-                {book.funFacts.map((fact, index) => (
-                  <View key={index} style={styles.factItem}>
-                    <Icon name="check-circle" size={18} color="#4CAF50" />
-                    <Text style={styles.factText}>{fact}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
+          </View>
         </View>
       </ScrollView>
 
@@ -295,8 +470,9 @@ const DetailBuku = () => {
         
         {/* Tombol Pinjam Buku */}
         <TouchableOpacity 
-          style={styles.borrowButton}
+          style={[styles.borrowButton, book.stock <= 0 && styles.disabledButton]}
           onPress={handleBorrowBook}
+          disabled={book.stock <= 0}
         >
           <Icon
             name="book-arrow-right"
@@ -304,7 +480,7 @@ const DetailBuku = () => {
             color="white"
           />
           <Text style={styles.borrowButtonText}>
-            Pinjam Buku
+            {book.stock > 0 ? 'Pinjam Buku' : 'Stok Habis'}
           </Text>
         </TouchableOpacity>
         
@@ -343,7 +519,6 @@ const styles = StyleSheet.create({
   headerButtons: {
     flexDirection: 'row',
     gap: 16,
-    marginTop: 25,
   },
   headerTitle: {
     fontSize: 18,
@@ -367,7 +542,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 100,
-    backgroundColor: 'linear-gradient(transparent, rgba(0,0,0,0.1))',
+    backgroundColor: 'rgba(0,0,0,0.1)',
   },
   content: {
     backgroundColor: 'white',
@@ -489,82 +664,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
   },
-  charactersGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  characterItem: {
+  ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     backgroundColor: '#f8f9fa',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 8,
-    marginBottom: 6,
-  },
-  characterText: {
-    fontSize: 13,
-    color: '#555',
-  },
-  chaptersList: {
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
     padding: 16,
+    borderRadius: 12,
   },
-  chapterItem: {
+  ratingStars: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    gap: 4,
   },
-  chapterNumber: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#2196F3',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  chapterNumberText: {
-    color: 'white',
+  ratingText: {
+    fontSize: 18,
     fontWeight: 'bold',
-    fontSize: 12,
+    color: '#333',
   },
-  chapterTitle: {
-    flex: 1,
-    fontSize: 14,
-    color: '#555',
-  },
-  awardsList: {
-    gap: 10,
-  },
-  awardItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
-  },
-  awardText: {
-    flex: 1,
-    fontSize: 14,
-    color: '#555',
-  },
-  factsList: {
+  infoList: {
     gap: 12,
   },
-  factItem: {
+  infoItem: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
   },
-  factText: {
+  infoText: {
     flex: 1,
     fontSize: 14,
-    lineHeight: 20,
     color: '#555',
   },
   actionBar: {
@@ -605,6 +733,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 10,
   },
+  disabledButton: {
+    backgroundColor: '#ccc',
+  },
   borrowButtonText: {
     color: 'white',
     fontSize: 16,
@@ -624,6 +755,17 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
   },
   emptyContainer: {
     flex: 1,

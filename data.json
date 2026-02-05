@@ -2,303 +2,303 @@
   "books": [
     {
       "id": "1",
-      "title": "Laskar Pelangi",
+      "title": "Negeri di Balik Awan",
       "author": "Andrea Hirata",
-      "description": "Novel ini menceritakan kehidupan 10 anak dari keluarga miskin di Belitung yang bersekolah di SD Muhammadiyah yang hampir roboh. Melalui kisah persahabatan, perjuangan, dan mimpi, mereka menunjukkan bahwa pendidikan adalah kunci untuk meraih masa depan.",
-      "genre": "Fiksi, Drama",
-      "year": 2005,
+      "description": "Kisah perjalanan seorang anak desa yang menemukan peta misterius menuju negeri legenda di balik awan. Bersama sembilan temannya, mereka berpetualang melintasi hutan purba dan gunung terjal untuk menemukan kebenaran tentang tanah yang hilang.",
+      "genre": "Petualangan, Fantasi",
+      "year": 2007,
       "publisher": "Bentang Pustaka",
-      "pages": 529,
-      "cover": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400",
+      "pages": 432,
+      "cover": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&fit=crop&auto=format",
       "category": "Novel",
       "difficulty": "Mudah",
-      "readingTime": "8-10 jam",
-      "rating": 4.5,
+      "readingTime": "7-9 jam",
+      "rating": 4.4,
       "chapters": [
-        "SD Muhammadiyah",
-        "Laskar Pelangi Terbentuk",
-        "Harian Penuh Warna",
-        "Cita-cita dan Mimpi",
-        "Ujian dan Tantangan"
+        "Peta Kuno",
+        "Perjalanan Dimulai",
+        "Hutan Purba",
+        "Gunung Awan",
+        "Rahasia Terungkap"
       ],
       "characters": [
-        "Ikal (narator)",
-        "Lintang (jenius matematika)",
-        "Mahar (seniman)",
-        "A Kiong (setia)",
-        "Sahara (perempuan satu-satunya)"
+        "Arka (pemimpin)",
+        "Lintang (pembaca peta)",
+        "Maya (penjelajah)",
+        "Bima (penjaga)",
+        "Sari (penyembuh)"
       ],
       "awards": [
-        "Buku Terbaik IKAPI 2006",
-        "Best Literary Work 2008"
+        "Penghargaan Buku Petualangan Terbaik",
+        "Best Children Fiction 2008"
       ],
       "funFacts": [
-        "Diangkat dari pengalaman penulis sendiri",
-        "Telah diterjemahkan ke lebih dari 30 bahasa",
-        "Menjadi buku sastra Indonesia terlaris sepanjang masa"
+        "Terinspirasi dari cerita rakyat Sumatra",
+        "Menjadi trilogi pertama",
+        "Diterjemahkan ke 15 bahasa"
       ]
     },
     {
       "id": "2",
-      "title": "Bumi Manusia",
+      "title": "Lautan Kata",
       "author": "Pramoedya Ananta Toer",
-      "description": "Bagian pertama dari Tetralogi Buru yang mengisahkan perjalanan Minke, pemuda pribumi pertama yang bersekolah di HBS (sekolah elit Belanda) di masa kolonial. Novel ini mengangkat tema pendidikan, cinta, dan perlawanan terhadap penjajahan.",
-      "genre": "Fiksi Historis, Drama",
-      "year": 1980,
+      "description": "Sebuah perpustakaan rahasia di tengah samudra menjadi latar kisah pencarian naskah kuno yang hilang. Seorang filolog muda harus memecahkan teka-teki sastra sambil menghadapi badai politik yang mengancam.",
+      "genre": "Misteri, Sejarah",
+      "year": 1985,
       "publisher": "Hasta Mitra",
-      "pages": 535,
-      "cover": "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=400",
+      "pages": 480,
+      "cover": "https://images.unsplash.com/photo-1505664194779-8beaceb93744?w=400&fit=crop&auto=format",
       "category": "Novel Sejarah",
       "difficulty": "Sedang",
-      "readingTime": "12-15 jam",
-      "rating": 4.8,
+      "readingTime": "10-12 jam",
+      "rating": 4.6,
       "chapters": [
-        "Pertemuan dengan Nyai Ontosoroh",
-        "Pendidikan Kolonial",
-        "Cinta Terlarang",
-        "Perjuangan Identitas",
-        "Pengadilan dan Keadilan"
+        "Perpustakaan Apung",
+        "Naskah yang Hilang",
+        "Teka-teki Bahasa",
+        "Konspirasi Besar",
+        "Kebenaran di Dasar Laut"
       ],
       "characters": [
-        "Minke (narator)",
-        "Nyai Ontosoroh",
-        "Annelies Mellema",
-        "Robert Mellema",
-        "Jean Marais"
+        "Karta (filolog)",
+        "Ningsih (arsiparis)",
+        "Willem (kolektor)",
+        "Sri (penjaga perpustakaan)",
+        "Denmas (bangsawan)"
       ],
       "awards": [
-        "Penghargaan Sastra ASEAN 1995",
-        "The Norwegian Authors' Union 2004"
+        "Penghargaan Sastra Asia Tenggara",
+        "Literary Mystery Award"
       ],
       "funFacts": [
-        "Ditulis saat Pramoedya diasingkan di Pulau Buru",
-        "Sempat dilarang peredaran di era Orde Baru",
-        "Diangkat menjadi film pada tahun 2019"
+        "Ditulis selama pengasingan",
+        "Mengandung 100 puisi tersembunyi",
+        "Adaptasi teater tahun 2005"
       ]
     },
     {
       "id": "3",
-      "title": "Negeri 5 Menara",
+      "title": "Menara Cahaya",
       "author": "Ahmad Fuadi",
-      "description": "Novel inspiratif tentang perjalanan Alif yang dikirim ke Pondok Madani, pesantren modern di Jawa Timur. Di sana ia belajar tentang arti persahabatan, disiplin, dan impian melalui prinsip 'man jadda wajada' (siapa bersungguh-sungguh akan berhasil).",
-      "genre": "Fiksi, Inspiratif",
-      "year": 2009,
+      "description": "Lima sekawan menemukan menara tua yang memancarkan cahaya misterius di tengah hutan. Mereka harus belajar kerja sama dan ilmu pengetahuan untuk mengungkap rahasia teknologi kuno yang terkandung di dalamnya.",
+      "genre": "Fiksi Ilmiah, Petualangan",
+      "year": 2011,
       "publisher": "Gramedia Pustaka Utama",
-      "pages": 416,
-      "cover": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400",
+      "pages": 380,
+      "cover": "https://images.unsplash.com/photo-1446776653964-20c1d3a81b06?w=400&fit=crop&auto=format",
       "category": "Novel",
-      "difficulty": "Mudah",
-      "readingTime": "7-9 jam",
-      "rating": 4.3,
-      "chapters": [
-        "Kehidupan di Pondok Madani",
-        "Pertemanan 6 Sahabat",
-        "Belajar Bahasa dan Ilmu",
-        "Mimpi ke Negeri Jauh",
-        "Perjalanan Mengejar Impian"
-      ],
-      "characters": [
-        "Alif",
-        "Raja",
-        "Dulmajid",
-        "Atang",
-        "Baso",
-        "Said"
-      ],
-      "awards": [
-        "Best Fiction 2010"
-      ],
-      "funFacts": [
-        "Trilogi pertama dari Trilogi Negeri 5 Menara",
-        "Diangkat dari pengalaman nyata penulis",
-        "Menjadi buku motivasi terlaris di Indonesia"
-      ]
-    },
-    {
-      "id": "4",
-      "title": "Ronggeng Dukuh Paruk",
-      "author": "Ahmad Tohari",
-      "description": "Kisah tragis Srintil, penari ronggeng di pedesaan Jawa, yang terjebak dalam pusaran politik 1965. Novel ini mengangkat tema tradisi, kepercayaan, dan dampak politik pada kehidupan rakyat kecil.",
-      "genre": "Fiksi, Drama Historis",
-      "year": 1982,
-      "publisher": "Gramedia Pustaka Utama",
-      "pages": 320,
-      "cover": "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400",
-      "category": "Novel Sastra",
-      "difficulty": "Sedang",
-      "readingTime": "10-12 jam",
-      "rating": 4.4,
-      "chapters": [
-        "Kelahiran Srintil",
-        "Menjadi Ronggeng",
-        "Cinta dan Tradisi",
-        "Gemuruh Politik 1965",
-        "Kehancuran dan Penebusan"
-      ],
-      "characters": [
-        "Srintil",
-        "Rasus",
-        "Sakarya",
-        "Kartareja",
-        "Dower"
-      ],
-      "awards": [
-        "S.E.A. Write Award 1995"
-      ],
-      "funFacts": [
-        "Trilogi yang terdiri dari 3 buku",
-        "Diangkat menjadi film 'The Dancer' pada 2011",
-        "Mengangkat isu sensitif masa 1965 dengan puitis"
-      ]
-    },
-    {
-      "id": "5",
-      "title": "Cantik Itu Luka",
-      "author": "Eka Kurniawan",
-      "description": "Novel epik yang mengisahkan tentang Dewi Ayu dan keturunannya di sebuah kota kecil di pesisir Jawa. Dengan gaya realisme magis, novel ini menyajikan kisah tentang cinta, kekerasan, kolonialisme, dan pencarian identitas.",
-      "genre": "Realisme Magis, Fiksi",
-      "year": 2002,
-      "publisher": "Gramedia Pustaka Utama",
-      "pages": 520,
-      "cover": "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=400",
-      "category": "Novel Sastra",
-      "difficulty": "Sulit",
-      "readingTime": "15-20 jam",
-      "rating": 4.6,
-      "chapters": [
-        "Kebangkitan Dewi Ayu",
-        "Masa Kolonial",
-        "Revolusi dan Kekerasan",
-        "Keturunan yang Terkutuk",
-        "Pencarian Makna Kecantikan"
-      ],
-      "characters": [
-        "Dewi Ayu",
-        "Alamanda",
-        "Adinda",
-        "Maya Dewi",
-        "Shodanco"
-      ],
-      "awards": [
-        "World Readers' Award 2016",
-        "Terdapat dalam 100 Buku Terbaik"
-      ],
-      "funFacts": [
-        "Diterjemahkan ke lebih dari 30 bahasa",
-        "Dianggap sebagai masterpiece sastra Indonesia modern",
-        "Gaya penulisan terinspirasi dari Gabriel Garcia Marquez"
-      ]
-    },
-    {
-      "id": "6",
-      "title": "Perahu Kertas",
-      "author": "Dee Lestari",
-      "description": "Kisah persahabatan dan cinta antara Keenan dan Kugy yang dipertemukan oleh dunia sastra dan seni. Novel ini mengisahkan perjalanan mereka mengejar mimpi dan menemukan arti cinta sejati.",
-      "genre": "Romance, Coming-of-Age",
-      "year": 2009,
-      "publisher": "Bentang Pustaka",
-      "pages": 440,
-      "cover": "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400",
-      "category": "Novel Romantis",
       "difficulty": "Mudah",
       "readingTime": "6-8 jam",
       "rating": 4.2,
       "chapters": [
-        "Pertemuan di Kampus",
-        "Dunia Dongeng Kugy",
-        "Seni Keenan",
-        "Jalur yang Berbeda",
-        "Reuni dan Penemuan"
+        "Penemuan Menara",
+        "Cahaya Pertama",
+        "Pelajaran Sains",
+        "Ujian Kerja Sama",
+        "Misteri Terpecahkan"
       ],
       "characters": [
-        "Kugy",
-        "Keenan",
-        "Eko",
-        "Nonah",
-        "Remigius"
+        "Raka",
+        "Dian",
+        "Fajar",
+        "Bintang",
+        "Citra",
+        "Angin"
       ],
       "awards": [
-        "Best Romance Novel 2010"
+        "Best Science Fiction 2012"
       ],
       "funFacts": [
-        "Diangkat menjadi film pada tahun 2012",
-        "Terjual lebih dari 500.000 eksemplar",
-        "Menjadi novel romantis terlaris Dee Lestari"
+        "Bagian dari seri Menara Trilogi",
+        "Konsultan ahli fisika terlibat",
+        "Eksperimen sains di buku bisa dicoba"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Tarian Bintang",
+      "author": "Ahmad Tohari",
+      "description": "Seorang penari tradisional menemukan koreografi kuno yang terinspirasi dari konstelasi bintang. Dalam upayanya melestarikan tarian tersebut, ia berhadapan dengan modernisasi yang mengancam warisan budaya.",
+      "genre": "Budaya, Drama",
+      "year": 1988,
+      "publisher": "Gramedia Pustaka Utama",
+      "pages": 350,
+      "cover": "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&fit=crop&auto=format",
+      "category": "Novel Sastra",
+      "difficulty": "Sedang",
+      "readingTime": "9-11 jam",
+      "rating": 4.3,
+      "chapters": [
+        "Gulungan Kuno",
+        "Belajar Konstelasi",
+        "Modernisasi Datang",
+        "Pertunjukan Akbar",
+        "Warisan Abadi"
+      ],
+      "characters": [
+        "Sriwedari",
+        "Panji",
+        "Mbok Darmi",
+        "Kritikus Seni",
+        "Murid-murid"
+      ],
+      "awards": [
+        "Cultural Heritage Award"
+      ],
+      "funFacts": [
+        "Terdapat notasi tarian asli",
+        "Kolaborasi dengan astronom",
+        "Pertunjukan live tahun 1995"
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Kota yang Bernapas",
+      "author": "Eka Kurniawan",
+      "description": "Sebuah kota yang hidup dan bernapas seperti makhluk hidup menjadi latar kisah keluarga dengan rahasia genetika unik. Realisme magis bertemu dengan kisah keluarga yang kompleks.",
+      "genre": "Realisme Magis, Urban Fantasy",
+      "year": 2005,
+      "publisher": "Gramedia Pustaka Utama",
+      "pages": 550,
+      "cover": "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=400&fit=crop&auto=format",
+      "category": "Novel Sastra",
+      "difficulty": "Sulit",
+      "readingTime": "14-18 jam",
+      "rating": 4.7,
+      "chapters": [
+        "Kota Bangun Tidur",
+        "Keluarga Penjaga",
+        "Ritual Pernapasan",
+        "Ancaman Perkotaan",
+        "Simbiosis Terakhir"
+      ],
+      "characters": [
+        "Bayu",
+        "Mentari",
+        "Angkasa",
+        "Bumi",
+        "Langit"
+      ],
+      "awards": [
+        "Magical Realism Award",
+        "International Book Prize"
+      ],
+      "funFacts": [
+        "Deskripsi kota berdasarkan 10 kota nyata",
+        "Metafora lingkungan hidup",
+        "Edisi ilustrasi oleh 5 seniman berbeda"
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Pelangi di Musim Hujan",
+      "author": "Dee Lestari",
+      "description": "Kisah dua seniman jalanan yang menemukan cinta di tengah derasnya hujan kota. Mereka menciptakan seni instalasi dari benda-benda yang ditemukan di jalanan selama musim hujan.",
+      "genre": "Romance, Contemporary",
+      "year": 2011,
+      "publisher": "Bentang Pustaka",
+      "pages": 420,
+      "cover": "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=400&fit=crop&auto=format",
+      "category": "Novel Romantis",
+      "difficulty": "Mudah",
+      "readingTime": "5-7 jam",
+      "rating": 4.1,
+      "chapters": [
+        "Pertemuan di Halte",
+        "Seni dari Sampah",
+        "Hujan Pertama",
+        "Pameran Jalanan",
+        "Pelangi Terakhir"
+      ],
+      "characters": [
+        "Rain",
+        "Art",
+        "Bowo",
+        "Lintang",
+        "Pak RT"
+      ],
+      "awards": [
+        "Urban Romance Award"
+      ],
+      "funFacts": [
+        "Inspirasi dari seniman jalanan nyata",
+        "Panduan membuat seni daur ulang",
+        "Kolaborasi dengan komunitas seni"
       ]
     },
     {
       "id": "7",
-      "title": "Saman",
+      "title": "Pohon Pena",
       "author": "Ayu Utami",
-      "description": "Novel yang mengisahkan tentang Saman, seorang pastor yang meninggalkan tugasnya untuk membantu petani di Sumatera. Novel ini mengangkat isu politik, agama, seksualitas, dan hak asasi manusia dengan gaya penulisan yang unik.",
-      "genre": "Fiksi, Politik",
-      "year": 1998,
+      "description": "Sebuah pohon ajaib yang menghasilkan daun yang bisa menjadi tulisan apa pun. Seorang penulis muda harus menjaga pohon ini dari eksploitasi komersial sambil menemukan suara tulisannya sendiri.",
+      "genre": "Fantasi, Filsafat",
+      "year": 2003,
       "publisher": "Kepustakaan Populer Gramedia",
-      "pages": 152,
-      "cover": "https://images.unsplash.com/photo-1531346688376-ab6275c4725e?w=400",
+      "pages": 280,
+      "cover": "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?w=400&fit=crop&auto=format",
       "category": "Novel Sastra",
       "difficulty": "Sedang",
-      "readingTime": "5-7 jam",
-      "rating": 4.3,
+      "readingTime": "6-8 jam",
+      "rating": 4.4,
       "chapters": [
-        "Masa Kecil Saman",
-        "Panggilan Religius",
-        "Konflik di Sumatera",
-        "Cinta Terlarang",
-        "Pencarian Spiritual"
+        "Penemuan Pohon",
+        "Daun Pertama",
+        "Ancaman Industri",
+        "Pencarian Jati Diri",
+        "Warisan Kata-kata"
       ],
       "characters": [
-        "Saman",
-        "Laila",
-        "Shakuntala",
-        "Cok",
-        "Upi"
+        "Tulis",
+        "Daun",
+        "Kayu",
+        "Akar",
+        "Bunga"
       ],
       "awards": [
-        "Prince Claus Award 2000"
+        "Eco-Literature Award"
       ],
       "funFacts": [
-        "Membuka gerakan sastra perempuan Indonesia",
-        "Tergolong novel sastra kontroversial",
-        "Menjual 60.000 eksemplar dalam 3 bulan pertama"
+        "Setiap bab diawali puisi",
+        "Kertas buku dari daur ulang",
+        "Metafora kreativitas dan alam"
       ]
     },
     {
       "id": "8",
-      "title": "Pulang",
+      "title": "Jalur Rempah",
       "author": "Leila S. Chudori",
-      "description": "Kisah tentang Dimas Suryo, eksil politik yang terpaksa hidup di pengasingan di Paris setelah peristiwa 1965. Novel ini mengisahkan tentang kerinduan akan tanah air, perjuangan identitas, dan makna pulang bagi para eksil.",
-      "genre": "Fiksi Historis, Drama",
-      "year": 2012,
+      "description": "Ekspedisi mencari rute rempah-rempah kuno yang hilang, melibatkan ahli sejarah, chef, dan pelaut. Perjalanan mereka mengungkap hubungan antara rempah, budaya, dan perdagangan Nusantara.",
+      "genre": "Petualangan, Sejarah",
+      "year": 2015,
       "publisher": "Kepustakaan Populer Gramedia",
-      "pages": 504,
-      "cover": "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=400",
+      "pages": 520,
+      "cover": "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400&fit=crop&auto=format",
       "category": "Novel Sejarah",
       "difficulty": "Sedang",
-      "readingTime": "10-12 jam",
+      "readingTime": "11-13 jam",
       "rating": 4.5,
       "chapters": [
-        "Hidup di Pengasingan",
-        "Kenangan Indonesia",
-        "Generasi Kedua",
-        "Jalan Pulang",
-        "Rekonsiliasi"
+        "Peta Kuno",
+        "Pelayaran Pertama",
+        "Pulau Rempah",
+        "Resep Rahasia",
+        "Jalan Pulang"
       ],
       "characters": [
-        "Dimas Suryo",
-        "Lintang Utara",
-        "Risjaf",
-        "Surti",
-        "Alam"
+        "Kartika",
+        "Marco",
+        "Chef Juan",
+        "Nenek Sari",
+        "Kapten Laut"
       ],
       "awards": [
-        "Khatulistiwa Literary Award 2013",
-        "Terdapat dalam 100 Buku Terbaik"
+        "Historical Fiction Award",
+        "Culinary Literature Prize"
       ],
       "funFacts": [
-        "Berdasarkan riset mendalam tentang eksil Indonesia",
-        "Mengangkat isu sensitif dengan gaya humanis",
-        "Menjadi buku sejarah populer terlaris"
+        "Lengkap dengan resep rempah",
+        "Peta ekspedisi asli",
+        "Wawancara dengan 20 ahli rempah"
       ]
     }
   ],

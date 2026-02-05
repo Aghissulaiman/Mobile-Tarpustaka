@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FlatList,
   Image,
@@ -7,19 +7,70 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
+  ActivityIndicator
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 
-// IMPORT LANGSUNG DARI data.json
-import data from '../../../data.json';
 // IMPORT HOOK WISHLIST
 import { useWishlist } from '../Cwishlist/WishlistContext';
 
 const DaftarBuku = () => {
   const router = useRouter();
   const { addToWishlist, removeFromWishlist, isInWishlist, wishlistCount } = useWishlist();
-  const books = data.books || [];
+  
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // API URL
+  const API_URL = 'https://books-api-green.vercel.app/books';
+
+  // FETCH DATA DARI API
+  const fetchBooks = async () => {
+    try {
+      setError(null);
+      const response = await fetch(API_URL);
+      
+      if (!response.ok) {
+        throw new Error(`Gagal mengambil data. Status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Transform data dari API ke format yang diharapkan oleh app
+      const transformedBooks = data.map(book => ({
+        id: book.id.toString(),
+        title: book.title,
+        author: book.author,
+        cover: book.image, // API menggunakan 'image', bukan 'cover'
+        category: book.category,
+        // Field berikut tidak ada di API, jadi kita beri nilai default
+        difficulty: book.condition === 'Baik' ? 'Mudah' : 
+                   book.condition === 'Sedang' ? 'Sedang' : 'Sulit',
+        rating: 4.5, // Default rating
+       readingTime: book.pages
+  ? `${Math.ceil(Number(book.pages) / 10)} min`
+  : '30 min',
+
+        // Simpan data asli untuk digunakan di detail
+        originalData: book
+      }));
+      
+      setBooks(transformedBooks);
+      
+    } catch (err) {
+      console.error('Error fetching books:', err);
+      setError('Gagal memuat data buku. Coba lagi nanti.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // LOAD DATA PERTAMA KALI
+  useEffect(() => {
+    fetchBooks();
+  }, []);
 
   // TOGGLE WISHLIST
   const toggleWishlist = (bookId) => {
@@ -31,8 +82,14 @@ const DaftarBuku = () => {
   };
 
   // NAVIGASI KE DETAIL
-  const navigateToDetail = (bookId) => {
-    router.push(`/Home/Detail?bookId=${bookId}`);
+  const navigateToDetail = (book) => {
+    router.push({
+      pathname: '/Home/Detail',
+      params: { 
+        bookId: book.id,
+        bookData: JSON.stringify(book.originalData)
+      }
+    });
   };
 
   // NAVIGASI KE WISHLIST PAGE
@@ -46,7 +103,7 @@ const DaftarBuku = () => {
     return (
       <TouchableOpacity 
         style={styles.bookCard}
-        onPress={() => navigateToDetail(item.id)}
+        onPress={() => navigateToDetail(item)}
         activeOpacity={0.7}
       >
         {/* Wishlist Button */}
@@ -84,9 +141,18 @@ const DaftarBuku = () => {
           </Text>
           
           <View style={styles.categoryContainer}>
-            <Text style={styles.categoryText} numberOfLines={1}>
-              {item.category}
-            </Text>
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                router.push(`/Home/Kategori?category=${encodeURIComponent(item.category)}`);
+              }}
+              activeOpacity={0.7}
+              style={styles.categoryTouchable}
+            >
+              <Text style={styles.categoryText} numberOfLines={1}>
+                {item.category}
+              </Text>
+            </TouchableOpacity>
             <View style={[
               styles.difficultyBadge,
               { 
@@ -109,6 +175,46 @@ const DaftarBuku = () => {
     );
   };
 
+  // LOADING STATE
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Koleksi Buku</Text>
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#2196F3" />
+          <Text style={styles.loadingText}>Memuat buku...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ERROR STATE
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Koleksi Buku</Text>
+        </View>
+        <View style={styles.errorContainer}>
+          <Icon name="alert-circle-outline" size={50} color="#F44336" />
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => {
+              setLoading(true);
+              fetchBooks();
+            }}
+          >
+            <Text style={styles.retryButtonText}>Coba Lagi</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // EMPTY STATE
   if (!books || books.length === 0) {
     return (
       <SafeAreaView style={styles.container}>
@@ -136,7 +242,6 @@ const DaftarBuku = () => {
         <View style={styles.headerRight}>
           <TouchableOpacity 
             style={styles.counter}
-            onPress={() => router.push('/Home/Wishlist')}
           >
             <Icon name="book" size={16} color="#666" />
             <Text style={styles.counterText}>{books.length} buku</Text>
@@ -303,6 +408,30 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#666',
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#F44336',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -314,6 +443,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#999',
     textAlign: 'center',
+  },
+  retryButton: {
+    backgroundColor: '#2196F3',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
 

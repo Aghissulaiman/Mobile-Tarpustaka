@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Picker } from '@react-native-picker/picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Alert,
   Image,
@@ -12,6 +12,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
@@ -19,17 +20,226 @@ const ConfirmPeminjaman = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  // Data buku dari halaman sebelumnya
-  const bookData = {
-    id: params.bookId || 'N/A',
-    title: params.bookTitle || 'Judul Buku Tidak Tersedia',
-    author: params.bookAuthor || 'Penulis Tidak Tersedia',
-    cover: typeof params.bookCover === 'string' ? params.bookCover : 'https://via.placeholder.com/150x200?text=No+Cover',
-    category: params.bookCategory || 'Kategori Tidak Tersedia',
+  // State untuk data buku
+  const [bookData, setBookData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [userData, setUserData] = useState(null);
+
+  // Data form
+  const [lamaPinjam, setLamaPinjam] = useState('7');
+  const [tanggalPinjam, setTanggalPinjam] = useState(new Date().toLocaleDateString('id-ID'));
+  const [catatan, setCatatan] = useState('');
+
+  // Data opsi lama pinjam
+  const pinjamOptions = [
+    { label: '7 Hari', value: '7' },
+    { label: '14 Hari', value: '14' },
+    { label: '30 Hari', value: '30' },
+    { label: '60 Hari', value: '60' },
+  ];
+
+  // Load data buku dari parameter atau fetch dari API
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        // Coba ambil bookData dari parameter (dikirim dari DetailBuku)
+        if (params.bookData) {
+          try {
+            const parsedData = JSON.parse(params.bookData);
+            const bookInfo = {
+              id: parsedData.id?.toString() || params.bookId,
+              title: parsedData.title || params.bookTitle || 'Judul Buku Tidak Tersedia',
+              author: parsedData.author || params.bookAuthor || 'Penulis Tidak Tersedia',
+              cover: parsedData.image || params.bookCover || 'https://via.placeholder.com/150x200?text=No+Cover',
+              category: parsedData.category || params.bookCategory || 'Kategori Tidak Tersedia',
+              stock: parsedData.stock || 0,
+              condition: parsedData.condition || 'Baik',
+              // Simpan data lengkap untuk referensi
+              originalData: parsedData
+            };
+            setBookData(bookInfo);
+          } catch (parseError) {
+            console.error('Error parsing bookData:', parseError);
+          }
+        } else if (params.bookId) {
+          // Jika hanya ada bookId, fetch dari API
+          try {
+            const response = await fetch(`https://books-api-green.vercel.app/books/${params.bookId}`);
+            if (response.ok) {
+              const data = await response.json();
+              const bookInfo = {
+                id: data.id?.toString(),
+                title: data.title || 'Judul Buku Tidak Tersedia',
+                author: data.author || 'Penulis Tidak Tersedia',
+                cover: data.image || 'https://via.placeholder.com/150x200?text=No+Cover',
+                category: data.category || 'Kategori Tidak Tersedia',
+                stock: data.stock || 0,
+                condition: data.condition || 'Baik',
+                originalData: data
+              };
+              setBookData(bookInfo);
+            }
+          } catch (fetchError) {
+            console.error('Error fetching book:', fetchError);
+          }
+        }
+
+        // Load user data dari AsyncStorage
+        const savedUser = await AsyncStorage.getItem('@user_data');
+        if (savedUser) {
+          setUserData(JSON.parse(savedUser));
+        } else {
+          // Default user data jika belum ada
+          const defaultUser = {
+            name: "Andi Wijaya",
+            email: "andi.wijaya@email.com",
+            phone: "+62 812-3456-7890",
+            memberId: "MBR-2024-00123",
+            address: "Jl. Merdeka No. 123, Jakarta",
+          };
+          setUserData(defaultUser);
+          await AsyncStorage.setItem('@user_data', JSON.stringify(defaultUser));
+        }
+
+      } catch (error) {
+        console.error('Error loading data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, [params]);
+
+  const handleConfirmBorrow = async () => {
+    if (!bookData) {
+      Alert.alert('Error', 'Data buku tidak tersedia');
+      return;
+    }
+
+    if (bookData.stock <= 0) {
+      Alert.alert('Stok Habis', `Maaf, buku "${bookData.title}" sedang tidak tersedia untuk dipinjam.`);
+      return;
+    }
+
+    Alert.alert(
+      'Konfirmasi Peminjaman',
+      `Apakah Anda yakin ingin meminjam buku "${bookData.title}" untuk ${lamaPinjam} hari?`,
+      [
+        {
+          text: 'Batal',
+          style: 'cancel',
+        },
+        {
+          text: 'Konfirmasi',
+          onPress: async () => {
+            try {
+              // Calculate dates
+              const borrowDate = new Date();
+              const returnDate = new Date();
+              returnDate.setDate(borrowDate.getDate() + parseInt(lamaPinjam));
+
+              // Create borrowed book object
+              const borrowedBook = {
+                id: `${bookData.id}_${Date.now()}`, // Unique ID
+                bookId: bookData.id,
+                bookTitle: bookData.title,
+                bookAuthor: bookData.author,
+                bookCover: bookData.cover,
+                bookCategory: bookData.category,
+                borrowDate: borrowDate.toISOString(),
+                formattedBorrowDate: borrowDate.toLocaleDateString('id-ID'),
+                returnDate: returnDate.toISOString(),
+                formattedReturnDate: returnDate.toLocaleDateString('id-ID'),
+                daysRemaining: parseInt(lamaPinjam),
+                duration: `${lamaPinjam} hari`,
+                notes: catatan || undefined,
+                status: 'active',
+                createdAt: new Date().toISOString(),
+                // Tambahan dari API data
+                bookCondition: bookData.condition,
+                userNotes: catatan,
+              };
+
+              // Get existing borrowed books
+              const STORAGE_KEY = '@borrowed_books';
+              const existingBooks = await AsyncStorage.getItem(STORAGE_KEY);
+              const booksArray = existingBooks ? JSON.parse(existingBooks) : [];
+
+              // Add new book to array
+              booksArray.push(borrowedBook);
+
+              // Save back to AsyncStorage
+              await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(booksArray));
+
+              // Update stok di AsyncStorage (simulasi pengurangan stok)
+              const STORAGE_STOCK_KEY = '@book_stock_updates';
+              const stockUpdates = await AsyncStorage.getItem(STORAGE_STOCK_KEY);
+              const stockArray = stockUpdates ? JSON.parse(stockUpdates) : [];
+              
+              stockArray.push({
+                bookId: bookData.id,
+                bookTitle: bookData.title,
+                stockChange: -1, // mengurangi 1 stok
+                timestamp: new Date().toISOString(),
+                previousStock: bookData.stock
+              });
+              
+              await AsyncStorage.setItem(STORAGE_STOCK_KEY, JSON.stringify(stockArray));
+
+              Alert.alert(
+                'Berhasil!',
+                `Peminjaman buku "${bookData.title}" berhasil diproses.\n\nBuku akan muncul di daftar buku yang dipinjam.`,
+                [
+                  {
+                    text: 'Lihat Peminjaman',
+                    onPress: () => {
+                      router.push('/Home/Peminjaman');
+                    },
+                  },
+                  {
+                    text: 'Kembali ke Detail',
+                    onPress: () => {
+                      router.back();
+                    },
+                    style: 'default',
+                  },
+                ]
+              );
+            } catch (error) {
+              console.error('Error saving borrowed book:', error);
+              Alert.alert(
+                'Error',
+                'Terjadi kesalahan saat menyimpan data peminjaman. Silakan coba lagi.'
+              );
+            }
+          },
+        },
+      ]
+    );
   };
 
-  // Jika tidak ada data buku, tampilkan pesan error
-  if (!params.bookId) {
+  // LOADING STATE
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.headerButton}>
+            <Icon name="arrow-left" size={24} color="#333" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Konfirmasi Peminjaman</Text>
+          <View style={{ width: 24 }} />
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#2196F3" />
+          <Text style={styles.loadingText}>Memuat data...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ERROR STATE - tidak ada data buku
+  if (!bookData || !params.bookId) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
@@ -55,98 +265,6 @@ const ConfirmPeminjaman = () => {
       </SafeAreaView>
     );
   }
-
-  // Data dummy user
-  const userData = {
-    name: "Andi Wijaya",
-    email: "andi.wijaya@email.com",
-    phone: "+62 812-3456-7890",
-    memberId: "MBR-2024-00123",
-    address: "Jl. Merdeka No. 123, Jakarta",
-  };
-
-  // State untuk form
-  const [lamaPinjam, setLamaPinjam] = useState('7');
-  const [tanggalPinjam, setTanggalPinjam] = useState(new Date().toLocaleDateString('id-ID'));
-  const [catatan, setCatatan] = useState('');
-
-  // Data opsi lama pinjam
-  const pinjamOptions = [
-    { label: '7 Hari', value: '7' },
-    { label: '14 Hari', value: '14' },
-    { label: '30 Hari', value: '30' },
-    { label: '60 Hari', value: '60' },
-  ];
-
-  const handleConfirmBorrow = async () => {
-    Alert.alert(
-      'Konfirmasi Peminjaman',
-      `Apakah Anda yakin ingin meminjam buku "${bookData.title}" untuk ${lamaPinjam} hari?`,
-      [
-        {
-          text: 'Batal',
-          style: 'cancel',
-        },
-        {
-          text: 'Konfirmasi',
-          onPress: async () => {
-            try {
-              // Calculate return date
-              const borrowDate = new Date();
-              const returnDate = new Date();
-              returnDate.setDate(borrowDate.getDate() + parseInt(lamaPinjam));
-
-              // Create borrowed book object
-              const borrowedBook = {
-                id: `${bookData.id}_${Date.now()}`, // Unique ID
-                bookId: bookData.id,
-                bookTitle: bookData.title,
-                bookAuthor: bookData.author,
-                bookCover: bookData.cover,
-                bookCategory: bookData.category,
-                borrowDate: borrowDate.toLocaleDateString('id-ID'),
-                returnDate: returnDate.toLocaleDateString('id-ID'),
-                daysRemaining: parseInt(lamaPinjam),
-                duration: `${lamaPinjam} hari`,
-                notes: catatan || undefined,
-                status: 'active' as const,
-              };
-
-              // Get existing borrowed books
-              const STORAGE_KEY = '@borrowed_books';
-              const existingBooks = await AsyncStorage.getItem(STORAGE_KEY);
-              const booksArray = existingBooks ? JSON.parse(existingBooks) : [];
-
-              // Add new book to array
-              booksArray.push(borrowedBook);
-
-              // Save back to AsyncStorage
-              await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(booksArray));
-
-              Alert.alert(
-                'Berhasil!',
-                `Peminjaman buku "${bookData.title}" berhasil diproses. Buku akan muncul di daftar buku dipinjam.`,
-                [
-                  {
-                    text: 'OK',
-                    onPress: () => {
-                      router.push('/Home/ProsesPeminjaman');
-                    },
-                  },
-                ]
-              );
-            } catch (error) {
-              console.error('Error saving borrowed book:', error);
-              Alert.alert(
-                'Error',
-                'Terjadi kesalahan saat menyimpan data peminjaman. Silakan coba lagi.'
-              );
-            }
-          },
-        },
-      ]
-    );
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -178,9 +296,34 @@ const ConfirmPeminjaman = () => {
             <View style={styles.bookDetails}>
               <Text style={styles.bookTitle}>{bookData.title}</Text>
               <Text style={styles.bookAuthor}>{bookData.author}</Text>
-              <View style={styles.categoryBadge}>
-                <Icon name="book" size={14} color="#2196F3" />
-                <Text style={styles.categoryText}>{bookData.category}</Text>
+              
+              <View style={styles.bookMetaInfo}>
+                <View style={styles.categoryBadge}>
+                  <Icon name="book" size={14} color="#2196F3" />
+                  <Text style={styles.categoryText}>{bookData.category}</Text>
+                </View>
+                
+                <View style={[
+                  styles.stockBadge,
+                  { backgroundColor: bookData.stock > 0 ? '#E8F5E9' : '#FFEBEE' }
+                ]}>
+                  <Icon 
+                    name={bookData.stock > 0 ? "check-circle" : "close-circle"} 
+                    size={14} 
+                    color={bookData.stock > 0 ? '#4CAF50' : '#F44336'} 
+                  />
+                  <Text style={[
+                    styles.stockText,
+                    { color: bookData.stock > 0 ? '#4CAF50' : '#F44336' }
+                  ]}>
+                    Stok: {bookData.stock}
+                  </Text>
+                </View>
+                
+                <View style={styles.conditionBadge}>
+                  <Icon name="shield-check" size={14} color="#FF9800" />
+                  <Text style={styles.conditionText}>{bookData.condition}</Text>
+                </View>
               </View>
             </View>
           </View>
@@ -194,45 +337,54 @@ const ConfirmPeminjaman = () => {
           </View>
           
           <View style={styles.userInfoCard}>
-            <View style={styles.userInfoItem}>
-              <Icon name="account-circle" size={20} color="#666" />
-              <View style={styles.userInfoText}>
-                <Text style={styles.userInfoLabel}>Nama Lengkap</Text>
-                <Text style={styles.userInfoValue}>{userData.name}</Text>
+            {userData ? (
+              <>
+                <View style={styles.userInfoItem}>
+                  <Icon name="account-circle" size={20} color="#666" />
+                  <View style={styles.userInfoText}>
+                    <Text style={styles.userInfoLabel}>Nama Lengkap</Text>
+                    <Text style={styles.userInfoValue}>{userData.name}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.userInfoItem}>
+                  <Icon name="email" size={20} color="#666" />
+                  <View style={styles.userInfoText}>
+                    <Text style={styles.userInfoLabel}>Email</Text>
+                    <Text style={styles.userInfoValue}>{userData.email}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.userInfoItem}>
+                  <Icon name="phone" size={20} color="#666" />
+                  <View style={styles.userInfoText}>
+                    <Text style={styles.userInfoLabel}>Nomor Telepon</Text>
+                    <Text style={styles.userInfoValue}>{userData.phone}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.userInfoItem}>
+                  <Icon name="card-account-details" size={20} color="#666" />
+                  <View style={styles.userInfoText}>
+                    <Text style={styles.userInfoLabel}>ID Member</Text>
+                    <Text style={styles.userInfoValue}>{userData.memberId}</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.userInfoItem}>
+                  <Icon name="home" size={20} color="#666" />
+                  <View style={styles.userInfoText}>
+                    <Text style={styles.userInfoLabel}>Alamat</Text>
+                    <Text style={styles.userInfoValue}>{userData.address}</Text>
+                  </View>
+                </View>
+              </>
+            ) : (
+              <View style={styles.noUserInfo}>
+                <Icon name="account-alert" size={40} color="#ccc" />
+                <Text style={styles.noUserInfoText}>Informasi peminjam tidak ditemukan</Text>
               </View>
-            </View>
-            
-            <View style={styles.userInfoItem}>
-              <Icon name="email" size={20} color="#666" />
-              <View style={styles.userInfoText}>
-                <Text style={styles.userInfoLabel}>Email</Text>
-                <Text style={styles.userInfoValue}>{userData.email}</Text>
-              </View>
-            </View>
-            
-            <View style={styles.userInfoItem}>
-              <Icon name="phone" size={20} color="#666" />
-              <View style={styles.userInfoText}>
-                <Text style={styles.userInfoLabel}>Nomor Telepon</Text>
-                <Text style={styles.userInfoValue}>{userData.phone}</Text>
-              </View>
-            </View>
-            
-            <View style={styles.userInfoItem}>
-              <Icon name="card-account-details" size={20} color="#666" />
-              <View style={styles.userInfoText}>
-                <Text style={styles.userInfoLabel}>ID Member</Text>
-                <Text style={styles.userInfoValue}>{userData.memberId}</Text>
-              </View>
-            </View>
-            
-            <View style={styles.userInfoItem}>
-              <Icon name="home" size={20} color="#666" />
-              <View style={styles.userInfoText}>
-                <Text style={styles.userInfoLabel}>Alamat</Text>
-                <Text style={styles.userInfoValue}>{userData.address}</Text>
-              </View>
-            </View>
+            )}
           </View>
         </View>
 
@@ -300,6 +452,16 @@ const ConfirmPeminjaman = () => {
                 numberOfLines={3}
               />
             </View>
+
+            {/* Warning jika stok habis */}
+            {bookData.stock <= 0 && (
+              <View style={styles.warningBox}>
+                <Icon name="alert" size={20} color="#F44336" />
+                <Text style={styles.warningText}>
+                  Maaf, buku ini sedang tidak tersedia untuk dipinjam.
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -308,6 +470,7 @@ const ConfirmPeminjaman = () => {
           <Icon name="information" size={18} color="#666" />
           <Text style={styles.termsText}>
             Dengan mengkonfirmasi, saya setuju dengan syarat dan ketentuan peminjaman buku.
+            Buku harus dikembalikan tepat waktu untuk menghindari denda.
           </Text>
         </View>
 
@@ -326,11 +489,17 @@ const ConfirmPeminjaman = () => {
         </TouchableOpacity>
         
         <TouchableOpacity 
-          style={styles.confirmButton}
+          style={[
+            styles.confirmButton,
+            bookData.stock <= 0 && styles.disabledButton
+          ]}
           onPress={handleConfirmBorrow}
+          disabled={bookData.stock <= 0}
         >
           <Icon name="check-circle" size={20} color="white" />
-          <Text style={styles.confirmButtonText}>Konfirmasi Pinjam</Text>
+          <Text style={styles.confirmButtonText}>
+            {bookData.stock > 0 ? 'Konfirmasi Pinjam' : 'Stok Habis'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -408,7 +577,13 @@ const styles = StyleSheet.create({
   bookAuthor: {
     fontSize: 14,
     color: '#666',
-    marginBottom: 8,
+    marginBottom: 12,
+  },
+  bookMetaInfo: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
   },
   categoryBadge: {
     flexDirection: 'row',
@@ -417,12 +592,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-    alignSelf: 'flex-start',
     gap: 6,
   },
   categoryText: {
     fontSize: 12,
     color: '#2196F3',
+    fontWeight: '500',
+  },
+  stockBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+  },
+  stockText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  conditionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF3E0',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 6,
+  },
+  conditionText: {
+    fontSize: 12,
+    color: '#FF9800',
     fontWeight: '500',
   },
   userInfoCard: {
@@ -453,6 +653,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#333',
     fontWeight: '500',
+  },
+  noUserInfo: {
+    alignItems: 'center',
+    padding: 20,
+  },
+  noUserInfoText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#999',
+    textAlign: 'center',
   },
   formCard: {
     backgroundColor: 'white',
@@ -507,49 +717,20 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     backgroundColor: '#f8f9fa',
   },
-  summaryCard: {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 16,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-  },
-  summaryRow: {
+  warningBox: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    backgroundColor: '#FFEBEE',
+    padding: 12,
+    borderRadius: 8,
+    gap: 10,
+    marginTop: 10,
   },
-  summaryLabel: {
+  warningText: {
+    flex: 1,
     fontSize: 14,
-    color: '#666',
-  },
-  summaryValue: {
-    fontSize: 14,
+    color: '#F44336',
     fontWeight: '500',
-    color: '#333',
-  },
-  totalRow: {
-    borderBottomWidth: 0,
-    marginTop: 8,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  totalLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-  },
-  totalValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#2196F3',
   },
   termsContainer: {
     flexDirection: 'row',
@@ -611,10 +792,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 8,
   },
+  disabledButton: {
+    backgroundColor: '#ccc',
+  },
   confirmButtonText: {
     fontSize: 16,
     fontWeight: '600',
     color: 'white',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#666',
   },
   errorContainer: {
     flex: 1,
